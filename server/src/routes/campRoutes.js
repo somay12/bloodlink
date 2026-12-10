@@ -1,0 +1,26 @@
+import { Router } from 'express';
+import {
+  createCamp,
+  createValidation,
+  campIdValidation,
+  deleteCamp,
+  listCamps,
+  listValidation,
+  registerForCamp,
+  unregisterFromCamp,
+  updateCamp,
+  updateValidation,
+} from '../controllers/campController.js';
+import { authorize, protect } from '../middleware/auth.js';
+import validate from '../middleware/validate.js';
+
+const router = Router();
+
+router.get('/', listValidation, validate, listCamps);
+router.post('/', protect, authorize('admin'), createValidation, validate, createCamp);
+router.patch('/:id', protect, authorize('admin'), updateValidation, validate, updateCamp);
+router.delete('/:id', protect, authorize('admin'), campIdValidation, validate, deleteCamp);
+router.post('/:id/register', protect, registerForCamp);
+router.delete('/:id/register', protect, unregisterFromCamp);
+
+export default router;
