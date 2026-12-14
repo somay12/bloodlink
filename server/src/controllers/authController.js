@@ -1,4 +1,7 @@
 import User from '../models/User.js';
+import BloodRequest from '../models/BloodRequest.js';
+import Camp from '../models/Camp.js';
+import Donation from '../models/Donation.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import generateToken from '../utils/generateToken.js';
 
@@ -15,6 +18,7 @@ const register = asyncHandler(async (req, res) => {
     dob,
     weight,
     location,
+    consent,
   } = req.body;
   const normalizedEmail = email.toLowerCase();
 
@@ -31,6 +35,8 @@ const register = asyncHandler(async (req, res) => {
     passwordHash: password,
     role,
     phone,
+    consentAcceptedAt: consent ? new Date() : undefined,
+    consentVersion: consent ? process.env.CONSENT_VERSION || '1' : undefined,
     bloodGroup,
     city,
     state,
@@ -82,6 +88,70 @@ const getMe = asyncHandler(async (req, res) => {
     success: true,
     data: { user: req.user.toJSON() },
     message: 'Current user retrieved',
+  });
+});
+
+const exportMe = asyncHandler(async (req, res) => {
+  const userId = req.user._id;
+  const [createdRequests, participatedRequests, donations, registeredCamps] = await Promise.all([
+    BloodRequest.find({ requester: userId }).select('-responses').lean(),
+    BloodRequest.find({ 'responses.donor': userId })
+      .select('bloodGroup units urgency hospital city neededBy status responses')
+      .lean(),
+    Donation.find({ donor: userId }).lean(),
+    Camp.find({ registeredDonors: userId }).select('-registeredDonors').lean(),
+  ]);
+  const responses = participatedRequests.flatMap((request) =>
+    request.responses.flatMap((response) => {
+      if (response.donor?.toString() !== userId.toString()) return [];
+      const requestData = { ...request };
+      delete requestData.responses;
+      const { donor, ...ownResponse } = response;
+      return [{ request: requestData, response: ownResponse }];
+    })
+  );
+
+  res.json({
+    success: true,
+    data: {
+      user: req.user.toJSON(),
+      requests: createdRequests,
+      responses,
+      donations,
+      registeredCamps,
+    },
+    message: 'Your data export is ready',
+  });
+});
+
+const deleteMe = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select('+passwordHash');
+  if (!user || !(await user.comparePassword(req.body.currentPassword))) {
+    const error = new Error('Current password is incorrect');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const userId = user._id;
+  await BloodRequest.updateMany(
+    { requester: userId },
+    { $set: { requester: null, patientName: null, location: null, status: 'closed' } }
+  );
+  await BloodRequest.updateMany(
+    { 'responses.donor': userId },
+    { $pull: { responses: { donor: userId } } }
+  );
+  await Donation.updateMany({ donor: userId }, { $set: { donor: null } });
+  await Camp.updateMany(
+    { registeredDonors: userId },
+    { $pull: { registeredDonors: userId } }
+  );
+  await user.deleteOne();
+
+  res.json({
+    success: true,
+    data: null,
+    message: 'Your account has been deleted',
   });
 });
 
@@ -138,4 +208,4 @@ const updatePassword = asyncHandler(async (req, res) => {
   });
 });
 
-export { register, login, getMe, updateProfile, updatePassword };
+export { register, login, getMe, exportMe, deleteMe, updateProfile, updatePassword };

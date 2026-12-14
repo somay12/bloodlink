@@ -35,4 +35,29 @@ const registerLimiter = rateLimit({
   max: authMax,
 });
 
-export { generalApiLimiter, loginLimiter, registerLimiter };
+const aiChatLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: isProduction ? 20 : 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      success: false,
+      data: null,
+      message: 'Too many assistant requests. Please wait a moment before trying again.',
+    });
+  },
+});
+
+const assistantChatLimiter = rateLimit({
+  ...baseOptions,
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  handler: (req, res) => {
+    res.status(429).json({
+      reply: 'You have sent several messages. Please wait a few minutes before trying again.',
+    });
+  },
+});
+
+export { aiChatLimiter, assistantChatLimiter, generalApiLimiter, loginLimiter, registerLimiter };

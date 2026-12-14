@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Filter, MapPin, UsersRound } from 'lucide-react';
 import useDebounce from '../hooks/useDebounce.js';
 import useFetch from '../hooks/useFetch.js';
 import { useAuth } from '../hooks/useAuth.js';
 import donorService from '../services/donorService.js';
 import Badge from '../components/ui/Badge.jsx';
-import BloodGroupBadge from '../components/ui/BloodGroupBadge.jsx';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -18,33 +18,46 @@ import Select from '../components/ui/Select.jsx';
 import { useToast } from '../components/ui/Toast.jsx';
 
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const eligibilityTooltip =
+  'Based on age, weight and last donation date. The blood bank confirms eligibility.';
 
 const DonorCard = ({ donor, onContact, contacting }) => (
-  <Card className="flex h-full flex-col p-5">
+  <Card interactive className="group flex h-full flex-col p-5 sm:p-6">
     <div className="flex items-start justify-between gap-3">
-      <BloodGroupBadge group={donor.bloodGroup} />
-      <Badge variant={donor.eligible ? 'success' : 'warning'}>
-        {donor.eligible ? 'Eligible to donate' : 'Eligibility unconfirmed'}
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[3px] border-crimson-700 bg-crimson-50 font-serif text-xl font-bold text-crimson-800 ring-4 ring-crimson-50/70 transition group-hover:border-gold group-hover:ring-gold-light dark:border-crimson-300 dark:bg-aubergine-800 dark:text-crimson-100 dark:ring-aubergine-800">
+        {donor.bloodGroup || '—'}
+      </div>
+      <Badge
+        variant={donor.eligible === true ? 'success' : donor.eligible === false ? 'normal' : 'warning'}
+        title={eligibilityTooltip}
+        aria-label={`${donor.eligible === true ? 'Likely eligible' : donor.eligible === false ? 'Not eligible yet' : 'Unconfirmed'}. ${eligibilityTooltip}`}
+      >
+        {donor.eligible === true
+          ? 'Likely eligible'
+          : donor.eligible === false
+            ? 'Not eligible yet'
+            : 'Unconfirmed'}
       </Badge>
     </div>
-    <h2 className="mt-5 font-serif text-xl font-semibold text-ink dark:text-white">{donor.name}</h2>
-    <p className="mt-1 text-sm text-muted dark:text-aubergine-200">
+    <h2 className="mt-5 font-serif text-h3 font-semibold text-ink dark:text-white">{donor.name}</h2>
+    <p className="mt-1 flex items-center gap-1.5 text-sm text-muted dark:text-aubergine-200">
+      <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
       {[donor.city, donor.state].filter(Boolean).join(', ') || 'Location not listed'}
     </p>
     <p className="mt-4 flex items-center gap-2 text-sm text-muted dark:text-aubergine-200">
       <span
         aria-label={donor.isAvailable ? 'Available to donate' : 'Currently unavailable'}
-        className={`h-2.5 w-2.5 rounded-full ${donor.isAvailable ? 'bg-success' : 'bg-muted/50'}`}
+        className={`relative h-2.5 w-2.5 rounded-full ${donor.isAvailable ? 'bg-success before:absolute before:inset-0 before:animate-ping before:rounded-full before:bg-success/40' : 'bg-muted/50'}`}
       />
       {donor.isAvailable ? 'Available' : 'Not available'}
     </p>
     <Button
       variant="secondary"
-      className="mt-5 w-full"
+      className="mt-auto mt-5 w-full"
       loading={contacting}
       onClick={() => onContact(donor)}
     >
-      Request contact
+      Contact via platform
     </Button>
   </Card>
 );
@@ -110,8 +123,8 @@ const Donors = () => {
 
     setContactingDonorId(donor._id);
     try {
-      const contact = await donorService.requestContact(donor._id);
-      setContactDetails({ donorName: donor.name, phone: contact.phone });
+      await donorService.requestContact(donor._id);
+      setContactDetails({ donorName: donor.name });
     } catch (requestError) {
       if ([404, 409].includes(requestError.response?.status)) {
         toast({
@@ -120,7 +133,7 @@ const Donors = () => {
         });
       } else {
         toast({
-          message: requestError.response?.data?.message || 'We could not request this contact.',
+          message: requestError.response?.data?.message || 'We could not reach this donor right now. Please try again.',
           type: 'error',
         });
       }
@@ -134,16 +147,19 @@ const Donors = () => {
   return (
     <section className="space-y-7">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-crimson-700 dark:text-red-300">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#70521D] dark:text-gold-dark">
           Find your community
         </p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold text-ink dark:text-white">Find donors</h1>
+        <h1 className="mt-2 font-serif text-h1 font-semibold text-ink dark:text-white">Find donors</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted dark:text-aubergine-200">
           Explore donor profiles shared with the BloodLink community.
         </p>
       </header>
 
-      <Card className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.2fr_auto] lg:items-end">
+      <Card className="sticky top-[4.25rem] z-20 grid gap-4 border-gold/20 bg-ivory/95 p-4 shadow-warm backdrop-blur-xl dark:bg-aubergine-950/95 sm:grid-cols-2 lg:grid-cols-[1fr_1.2fr_auto] lg:items-end">
+        <div className="col-span-full flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted dark:text-aubergine-200">
+          <Filter aria-hidden="true" className="h-4 w-4 text-gold" /> Refine your search
+        </div>
         <Select
           label="Blood group"
           value={bloodGroup}
@@ -161,12 +177,12 @@ const Donors = () => {
           placeholder="Search by city"
           autoComplete="address-level2"
         />
-        <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink dark:text-aubergine-50">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-medium text-ink hover:bg-cream/70 dark:text-aubergine-50 dark:hover:bg-aubergine-800/70">
           <input
             type="checkbox"
             checked={availableOnly}
             onChange={(event) => updateParam('available', event.target.checked ? 'true' : '')}
-            className="h-4 w-4 rounded border-line text-crimson-700 focus:ring-crimson-600"
+            className="h-5 w-5 rounded border-line accent-crimson-700 focus:ring-crimson-600"
           />
           Available only
         </label>
@@ -175,13 +191,37 @@ const Donors = () => {
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading donors">
           {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-64" />
+            <Card key={index} className="space-y-4 p-5">
+              <div className="flex justify-between"><Skeleton className="h-16 w-16 rounded-full" /><Skeleton className="h-7 w-32 rounded-full" /></div>
+              <Skeleton className="h-6 w-2/3" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-11 w-full" />
+            </Card>
           ))}
         </div>
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
       ) : donors.length ? (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="inline-flex items-center gap-2 text-sm font-medium text-muted dark:text-aubergine-200">
+              <UsersRound aria-hidden="true" className="h-4 w-4 text-gold" />
+              {data.total} {data.total === 1 ? 'donor' : 'donors'} found
+            </p>
+            {(bloodGroup || city || availableOnly) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setCityInput('');
+                  setSearchParams(new URLSearchParams(), { replace: true });
+                }}
+              >
+                Clear filters
+              </Button>
+            )}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {donors.map((donor) => (
               <DonorCard
@@ -204,25 +244,34 @@ const Donors = () => {
         <EmptyState
           title="No donors found"
           description="Try changing the blood group or city filters."
+          action={(bloodGroup || city || availableOnly) && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCityInput('');
+                setSearchParams(new URLSearchParams(), { replace: true });
+              }}
+            >
+              Clear filters
+            </Button>
+          )}
         />
       )}
 
       <Modal
         open={Boolean(contactDetails)}
         onClose={() => setContactDetails(null)}
-        title={contactDetails ? `Contact ${contactDetails.donorName}` : 'Donor contact'}
+        title="Contact via platform"
       >
         {contactDetails && (
-          <div>
-            <p className="text-sm text-muted dark:text-aubergine-200">
-              This donor is available to contact.
+          <div className="space-y-4">
+            <p className="text-sm leading-6 text-muted dark:text-aubergine-200">
+              Your request to connect with <span className="font-semibold text-ink dark:text-white">{contactDetails.donorName}</span> has been recorded. For privacy, BloodLink does not share donor phone numbers or email addresses. Please use a blood request on the platform to coordinate safely.
             </p>
-            <a
-              href={`tel:${contactDetails.phone}`}
-              className="mt-3 inline-block rounded-lg bg-cream px-3 py-2 font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-600 dark:bg-aubergine-800 dark:text-white"
-            >
-              {contactDetails.phone}
-            </a>
+            <div className="flex flex-wrap gap-3">
+              <Button as={Link} to="/requests">Go to requests</Button>
+              <Button variant="secondary" onClick={() => setContactDetails(null)}>Close</Button>
+            </div>
           </div>
         )}
       </Modal>

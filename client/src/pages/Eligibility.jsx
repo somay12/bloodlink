@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, CheckCircle2, HeartPulse } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -88,15 +89,15 @@ const Eligibility = () => {
 
   if (result) {
     return (
-      <section className="mx-auto max-w-2xl py-5 sm:py-12">
+      <section className="quiz-step-enter mx-auto max-w-2xl py-5 sm:py-12">
         <Card className="p-6 sm:p-9">
           <div
             aria-hidden="true"
-            className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl ${result.eligible ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}
+            className={`flex h-14 w-14 items-center justify-center rounded-2xl ${result.eligible ? 'bg-success/10 text-success' : 'bg-gold-light text-[#70521D] dark:bg-[#594629] dark:text-gold-dark'}`}
           >
-            {result.eligible ? '✓' : 'i'}
+            {result.eligible ? <CheckCircle2 className="h-7 w-7" /> : <HeartPulse className="h-7 w-7" />}
           </div>
-          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-crimson-700 dark:text-red-300">
+          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#70521D] dark:text-gold-dark">
             Your result
           </p>
           <h1 className="mt-2 font-serif text-3xl font-semibold text-ink dark:text-white">
@@ -147,13 +148,16 @@ const Eligibility = () => {
         <img
           src="/images/hero-hands.svg"
           alt="Illustration of caring hands supporting a heart"
-          className="order-2 w-full rounded-2xl shadow-warm md:order-1"
+          width="720"
+          height="540"
+          fetchPriority="high"
+          className="order-2 aspect-[4/3] w-full rounded-card border border-line object-cover shadow-warm-lg dark:border-aubergine-700 md:order-1"
         />
         <div className="order-1 md:order-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-crimson-700 dark:text-red-300">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#70521D] dark:text-gold-dark">
             Before you donate
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-ink dark:text-white">
+          <h1 className="mt-2 font-serif text-h1 font-semibold text-ink dark:text-white">
             Eligibility checker
           </h1>
           <p className="mb-7 mt-3 text-sm leading-6 text-muted dark:text-aubergine-200">
@@ -174,25 +178,41 @@ const Eligibility = () => {
 
   return (
     <section className="mx-auto max-w-2xl py-5 sm:py-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-crimson-700 dark:text-red-300">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#70521D] dark:text-gold-dark">
         Eligibility checker
       </p>
-      <h1 className="mt-2 font-serif text-4xl font-semibold text-ink dark:text-white">
+      <h1 className="mt-2 font-serif text-h1 font-semibold text-ink dark:text-white">
         {steps[step]}
       </h1>
-      <div className="mt-6 flex gap-2" aria-label={`Step ${step + 1} of ${steps.length}`}>
+      <div
+        className="mt-6 h-2 overflow-hidden rounded-full bg-cream dark:bg-aubergine-800"
+        role="progressbar"
+        aria-label="Eligibility check progress"
+        aria-valuemin={0}
+        aria-valuemax={steps.length}
+        aria-valuenow={step + 1}
+      >
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-crimson-800 via-crimson-700 to-gold transition-[width] duration-500"
+          style={{ width: `${((step + 1) / steps.length) * 100}%` }}
+        />
+      </div>
+      <div className="mt-3 grid grid-cols-4 gap-2" aria-label={`Step ${step + 1} of ${steps.length}`}>
         {steps.map((label, index) => (
           <div
             key={label}
-            className={`h-1.5 flex-1 rounded-full ${index <= step ? 'bg-crimson-700' : 'bg-cream dark:bg-aubergine-800'}`}
-          />
+            aria-current={index === step ? 'step' : undefined}
+            className={`truncate text-[10px] font-semibold sm:text-xs ${index === step ? 'text-crimson-800 dark:text-crimson-200' : index < step ? 'text-success' : 'text-muted dark:text-aubergine-200'}`}
+          >
+            {label}
+          </div>
         ))}
       </div>
       <p className="mt-2 text-xs text-muted dark:text-aubergine-200">
         Step {step + 1} of {steps.length}
       </p>
 
-      <Card className="mt-6 p-6 sm:p-8">
+      <Card className="quiz-step-enter mt-6 p-6 sm:p-8">
         {fieldError && (
           <p role="alert" className="mb-5 rounded-xl bg-crimson-50 px-4 py-3 text-sm text-crimson-700 dark:bg-crimson-700/25 dark:text-red-200">
             {fieldError}
@@ -251,7 +271,7 @@ const Eligibility = () => {
         {step === 3 && (
           <div className="space-y-5">
             {questions.map(([key, question, hint]) => (
-              <fieldset key={key} className="rounded-xl border border-line p-4 dark:border-aubergine-700">
+              <fieldset key={key} className="rounded-2xl border border-line bg-ivory/70 p-4 transition-colors focus-within:border-gold/60 dark:border-aubergine-700 dark:bg-aubergine-950/60">
                 <legend className="px-1 text-sm font-medium text-ink dark:text-white">{question}</legend>
                 <p className="mt-1 text-xs text-muted dark:text-aubergine-200">{hint}</p>
                 <div className="mt-3 flex gap-4">
@@ -268,7 +288,7 @@ const Eligibility = () => {
                         onChange={() =>
                           setHealthAnswers((current) => ({ ...current, [key]: answer }))
                         }
-                        className="h-4 w-4 border-line text-crimson-700 focus:ring-crimson-600"
+                        className="h-5 w-5 border-line accent-crimson-700 focus:ring-crimson-600"
                       />
                       {label[0].toUpperCase() + label.slice(1)}
                     </label>
@@ -282,6 +302,7 @@ const Eligibility = () => {
         <div className="mt-7 flex justify-between gap-3">
           <Button
             variant="ghost"
+            icon={ArrowLeft}
             disabled={step === 0}
             onClick={() => {
               setFieldError('');
@@ -290,7 +311,7 @@ const Eligibility = () => {
           >
             Back
           </Button>
-          <Button onClick={continueQuiz}>
+          <Button onClick={continueQuiz} icon={step === steps.length - 1 ? CheckCircle2 : ArrowRight}>
             {step === steps.length - 1 ? 'See my result' : 'Continue'}
           </Button>
         </div>

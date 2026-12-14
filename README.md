@@ -53,11 +53,20 @@ cp .env.example .env
 
 Edit `server/.env` with your values:
 
-- `PORT` - API port (default `5000`)
+- `PORT` - API port (default `5001`)
 - `MONGO_URI` - MongoDB connection string
 - `JWT_SECRET` - secret for signing JWTs
 - `CLIENT_URL` - allowed CORS origin (default `http://localhost:5173`)
-- `ANTHROPIC_API_KEY` - API key for AI features
+- `AI_PROVIDER` - assistant provider: `gemini` (default) or `anthropic`
+- `GEMINI_API_KEY` - server-only Google Gemini API key
+- `GEMINI_MODEL` - Gemini model name; check the model picker in [Google AI Studio](https://aistudio.google.com/) or the [Gemini API models list](https://ai.google.dev/gemini-api/docs/models) for currently available models and free-tier availability
+- `ANTHROPIC_API_KEY` - server-only Anthropic API key when `AI_PROVIDER=anthropic`
+- `ANTHROPIC_MODEL` - Anthropic model name (used when `AI_PROVIDER=anthropic`)
+
+For Gemini, set `AI_PROVIDER=gemini` and provide `GEMINI_API_KEY` plus the model name in
+`GEMINI_MODEL`. To use Anthropic instead, set `AI_PROVIDER=anthropic` and configure
+`ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. Provider keys must remain in `server/.env`;
+never put them in the client environment.
 
 Run the API:
 
@@ -65,7 +74,10 @@ Run the API:
 npm run dev
 ```
 
-The server starts on `http://localhost:5000`. Health check: `GET /api/health`.
+The server starts on `http://localhost:5001`. Health check: `GET /api/health`.
+The public assistant endpoint is `POST /api/assistant/chat`; it returns `503` with a
+friendly message when the selected provider is not configured. Gemini requests use a
+20-second timeout, and the endpoint response remains `{ "reply": "..." }`.
 
 ### 2. Client
 

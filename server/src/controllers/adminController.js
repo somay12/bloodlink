@@ -36,6 +36,14 @@ const setRequestClosedValidation = [
   param('id').isMongoId().withMessage('Request id is invalid'),
 ];
 
+const toAdminPublicUser = (user) => {
+  const result = user.toJSON();
+  delete result.email;
+  delete result.phone;
+  delete result.passwordHash;
+  return result;
+};
+
 const listUsers = asyncHandler(async (req, res) => {
   const { role, q } = req.query;
   const page = Number(req.query.page) || 1;
@@ -59,7 +67,7 @@ const listUsers = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: { users, total, page, pages: Math.ceil(total / limit) },
+    data: { users: users.map(toAdminPublicUser), total, page, pages: Math.ceil(total / limit) },
     message: 'Users retrieved',
   });
 });
@@ -77,7 +85,7 @@ const toggleUserVerification = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: { user: user.toJSON() },
+    data: { user: toAdminPublicUser(user) },
     message: `User ${user.isVerified ? 'verified' : 'unverified'}`,
   });
 });
@@ -106,7 +114,7 @@ const toggleUserBlock = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: { user: user.toJSON() },
+    data: { user: toAdminPublicUser(user) },
     message: `User ${user.isBlocked ? 'blocked' : 'unblocked'}`,
   });
 });
@@ -135,7 +143,7 @@ const closeRequest = asyncHandler(async (req, res) => {
   const request = await BloodRequest.findByIdAndUpdate(
     req.params.id,
     { $set: { status: 'closed' } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   if (!request) {
     const error = new Error('Blood request not found');

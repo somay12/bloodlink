@@ -146,12 +146,17 @@ const runSeed = async () => {
 
   await connectDB();
   try {
-    await Promise.all([
-      User.deleteMany({}),
-      BloodRequest.deleteMany({}),
-      Donation.deleteMany({}),
-      Camp.deleteMany({}),
+    const collectionCounts = await Promise.all([
+      User.countDocuments(),
+      BloodRequest.countDocuments(),
+      Donation.countDocuments(),
+      Camp.countDocuments(),
     ]);
+
+    if (collectionCounts.some((count) => count > 0)) {
+      throw new Error('Seed requires an empty database; existing data was not modified.');
+    }
+
     await createSeedData();
     console.log(`Seed complete. All seeded users share this password: ${seedPassword}`);
   } finally {

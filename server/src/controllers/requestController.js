@@ -81,7 +81,7 @@ const getRequestForOwner = async (id, user) => {
     throw error;
   }
 
-  if (request.requester.toString() !== user._id.toString() && user.role !== 'admin') {
+  if (request.requester?.toString() !== user._id.toString() && user.role !== 'admin') {
     const error = new Error('You are not allowed to manage responses for this request');
     error.statusCode = 403;
     throw error;
@@ -211,7 +211,7 @@ const updateRequest = asyncHandler(async (req, res) => {
     throw error;
   }
 
-  const isOwner = request.requester.toString() === req.user._id.toString();
+  const isOwner = request.requester?.toString() === req.user._id.toString();
   if (!isOwner && req.user.role !== 'admin') {
     const error = new Error('You are not allowed to update this blood request');
     error.statusCode = 403;
@@ -257,7 +257,7 @@ const respondToRequest = asyncHandler(async (req, res) => {
         },
       },
     },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!request) {
@@ -311,7 +311,7 @@ const listRespondedRequests = asyncHandler(async (req, res) => {
 
 const listRequestResponses = asyncHandler(async (req, res) => {
   const request = await getRequestForOwner(req.params.id, req.user);
-  await request.populate('responses.donor', 'name bloodGroup city phone');
+  await request.populate('responses.donor', 'name bloodGroup city');
 
   const responses = request.responses.map((response) => {
     const donor = response.donor;
@@ -322,7 +322,6 @@ const listRequestResponses = asyncHandler(async (req, res) => {
             name: donor.name,
             bloodGroup: donor.bloodGroup,
             city: donor.city,
-            ...(response.status === 'accepted' ? { phone: donor.phone } : {}),
           }
         : null,
       message: response.message,
@@ -343,7 +342,7 @@ const updateRequestResponse = asyncHandler(async (req, res) => {
   const response = await BloodRequest.findOneAndUpdate(
     { _id: request._id, 'responses.donor': req.params.donorId },
     { $set: { 'responses.$.status': req.body.status } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!response) {
@@ -383,7 +382,7 @@ const fulfillRequest = asyncHandler(async (req, res) => {
       }
 
       if (
-        request.requester.toString() !== req.user._id.toString() &&
+        request.requester?.toString() !== req.user._id.toString() &&
         req.user.role !== 'admin'
       ) {
         const error = new Error('You are not allowed to manage this blood request');
@@ -409,7 +408,7 @@ const fulfillRequest = asyncHandler(async (req, res) => {
       fulfilledRequest = await BloodRequest.findOneAndUpdate(
         { _id: request._id, status: 'open' },
         { $set: { status: 'fulfilled' } },
-        { new: true, runValidators: true, session }
+        { returnDocument: 'after', runValidators: true, session }
       );
       if (!fulfilledRequest) {
         const error = new Error('Only open requests can be fulfilled');

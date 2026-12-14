@@ -16,7 +16,6 @@ const listValidation = [
   query('city').optional().isString().withMessage('City must be a string'),
 ];
 const updateValidation = [
-  param('id').isMongoId().withMessage('Camp id is invalid'),
   body('title').optional().isString().withMessage('Title must be a string').bail().trim().notEmpty(),
   body('organizer')
     .optional()
@@ -88,7 +87,7 @@ const updateCamp = asyncHandler(async (req, res) => {
   const camp = await Camp.findByIdAndUpdate(
     req.params.id,
     { $set: updates },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!camp) {
@@ -123,7 +122,7 @@ const registerForCamp = asyncHandler(async (req, res) => {
   const camp = await Camp.findByIdAndUpdate(
     req.params.id,
     { $addToSet: { registeredDonors: req.user._id } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!camp) {
@@ -143,7 +142,7 @@ const unregisterFromCamp = asyncHandler(async (req, res) => {
   const camp = await Camp.findByIdAndUpdate(
     req.params.id,
     { $pull: { registeredDonors: req.user._id } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!camp) {

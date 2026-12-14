@@ -1,29 +1,43 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
 const styles = {
   success: 'border-success/30 bg-white text-ink dark:bg-aubergine-900 dark:text-aubergine-50',
   error: 'border-crimson-600/30 bg-white text-ink dark:bg-aubergine-900 dark:text-aubergine-50',
-  info: 'border-line bg-white text-ink dark:border-aubergine-700 dark:bg-aubergine-900 dark:text-aubergine-50',
+  info: 'border-gold/40 bg-white text-ink dark:border-gold-dark/30 dark:bg-aubergine-900 dark:text-aubergine-50',
 };
 
-const Toast = ({ message, type = 'success', onDismiss, className = '' }) => (
+const iconByType = {
+  success: CheckCircle2,
+  error: AlertCircle,
+  info: Info,
+};
+
+const Toast = ({ message, type = 'success', onDismiss, duration = 4000, className = '' }) => {
+  const Icon = iconByType[type] || Info;
+  return (
   <div
     role={type === 'error' ? 'alert' : 'status'}
-    className={`flex min-w-72 items-start justify-between gap-4 rounded-xl border px-4 py-3 shadow-warm ${styles[type] || styles.info} ${className}`}
+    className={`toast-enter relative flex min-w-72 items-start justify-between gap-3 overflow-hidden rounded-xl border px-4 py-3 pb-4 shadow-warm-lg ${styles[type] || styles.info} ${className}`}
   >
-    <p className="text-sm font-medium">{message}</p>
+    <div className="flex items-start gap-3">
+      <Icon aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 ${type === 'error' ? 'text-crimson-700 dark:text-crimson-300' : type === 'success' ? 'text-success' : 'text-gold'}`} />
+      <p className="text-sm font-medium leading-5">{message}</p>
+    </div>
     <button
       type="button"
       onClick={onDismiss}
       aria-label="Dismiss notification"
-      className="rounded-md px-1 text-muted hover:text-ink dark:text-aubergine-200 dark:hover:text-white"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-aubergine-200 dark:hover:bg-aubergine-800 dark:hover:text-white"
     >
-      ×
+      <X aria-hidden="true" className="h-4 w-4" />
     </button>
+    {duration > 0 && <span aria-hidden="true" className="toast-progress absolute inset-x-0 bottom-0 h-0.5 bg-gold" style={{ animationDuration: `${duration}ms` }} />}
   </div>
-);
+  );
+};
 
 const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);

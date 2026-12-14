@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { Skeleton } from '../ui/Loader.jsx';
 import Footer from './Footer.jsx';
 import Navbar from './Navbar.jsx';
+import ChatWidget from '../chat/ChatWidget.jsx';
 
 const PageFallback = () => (
   <div aria-label="Loading page" className="mx-auto max-w-7xl space-y-6 py-10">
@@ -19,12 +20,13 @@ const PageFallback = () => (
 const MainLayout = () => (
   <div className="flex min-h-screen flex-col">
     <Navbar />
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <Suspense fallback={<PageFallback />}>
         <Outlet />
       </Suspense>
     </main>
     <Footer />
+    <ChatWidget />
   </div>
 );
 

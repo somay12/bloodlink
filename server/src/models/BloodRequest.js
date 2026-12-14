@@ -5,7 +5,7 @@ const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const bloodRequestSchema = new mongoose.Schema(
   {
-    requester: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    requester: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     patientName: String,
     bloodGroup: { type: String, enum: bloodGroups },
     units: { type: Number, min: 1, required: true },

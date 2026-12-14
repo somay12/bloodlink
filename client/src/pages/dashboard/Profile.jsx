@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import Card from '../../components/ui/Card.jsx';
-import EmptyState from '../../components/ui/EmptyState.jsx';
 import ErrorState from '../../components/ui/ErrorState.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { Skeleton } from '../../components/ui/Loader.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { DashboardPageHeader } from '../../components/dashboard/DashboardUI.jsx';
+import { DashboardEmptyState, DashboardPageHeader } from '../../components/dashboard/DashboardUI.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import useAuth from '../../hooks/useAuth.js';
 import useFetch from '../../hooks/useFetch.js';
@@ -20,12 +19,22 @@ const inputDate = (value) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
 };
+const profileFormValues = (profile) => ({
+  name: profile.name || '',
+  phone: profile.phone || '',
+  city: profile.city || '',
+  state: profile.state || '',
+  dob: inputDate(profile.dob),
+  weight: profile.weight ?? '',
+  bloodGroup: profile.bloodGroup || '',
+});
 
 const Profile = () => {
   const { user, updateUser } = useAuth();
   const { toast } = useToast();
   const { data: profile, loading, error, refetch } = useFetch(dashboardService.getProfile, []);
   const [values, setValues] = useState(emptyProfile);
+  const [profileInitialized, setProfileInitialized] = useState(false);
   const [profileErrors, setProfileErrors] = useState({});
   const [savingProfile, setSavingProfile] = useState(false);
   const [password, setPassword] = useState({ currentPassword: '', newPassword: '' });
@@ -34,16 +43,13 @@ const Profile = () => {
 
   useEffect(() => {
     if (!profile) return;
-    setValues({
-      name: profile.name || '',
-      phone: profile.phone || '',
-      city: profile.city || '',
-      state: profile.state || '',
-      dob: inputDate(profile.dob),
-      weight: profile.weight ?? '',
-      bloodGroup: profile.bloodGroup || '',
-    });
+    setValues(profileFormValues(profile));
+    setProfileInitialized(true);
   }, [profile]);
+  const savedValues = profile ? profileFormValues(profile) : emptyProfile;
+  const profileDirty = Boolean(profile && profileInitialized) && Object.keys(emptyProfile).some(
+    (field) => String(values[field] ?? '') !== String(savedValues[field] ?? '')
+  );
 
   const validateProfile = () => {
     const next = {};
@@ -120,37 +126,53 @@ const Profile = () => {
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
       ) : !profile ? (
-        <EmptyState title="Profile unavailable" description="Your account information could not be loaded." />
+        <DashboardEmptyState
+          title="Profile unavailable"
+          description="Your account information could not be loaded."
+          action={<Button variant="secondary" onClick={refetch}>Reload profile</Button>}
+        />
       ) : (
         <div className="space-y-6">
-          <Card className="p-5 sm:p-7">
-            <p className="text-xs font-semibold uppercase tracking-wide text-crimson-700 dark:text-red-300">Signed-in account</p>
-            <p className="mt-2 font-semibold text-ink dark:text-white">{profile.name}</p>
-            <p className="mt-1 text-sm text-muted dark:text-aubergine-200">{profile.email}</p>
-            <p className="mt-1 text-sm capitalize text-muted dark:text-aubergine-200">{profile.role} · joined {formatDate(profile.createdAt)}</p>
+          <Card className="overflow-hidden p-0">
+            <div className="flex flex-wrap items-center justify-between gap-4 bg-cream/70 p-5 dark:bg-aubergine-800/70 sm:p-6">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-crimson-700 dark:text-crimson-300">Signed-in account</p>
+                <p className="mt-2 font-serif text-xl font-semibold text-ink dark:text-aubergine-50">{profile.name}</p>
+                <p className="mt-1 text-sm text-muted dark:text-aubergine-200">{profile.email}</p>
+              </div>
+              <span className="rounded-full border border-gold/40 bg-gold-light px-3 py-1.5 text-xs font-semibold capitalize text-ink dark:border-gold-dark/40 dark:bg-gold-dark/15 dark:text-gold-dark">
+                {profile.role}
+              </span>
+            </div>
+            <p className="px-5 py-3 text-xs text-muted dark:text-aubergine-200 sm:px-6">Member since {formatDate(profile.createdAt)}</p>
           </Card>
           <Card className="p-5 sm:p-7">
-            <h2 className="mb-5 font-serif text-2xl font-semibold text-ink dark:text-white">Personal details</h2>
-            <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
+            <div className="mb-5 border-b border-line pb-4 dark:border-aubergine-700">
+              <h2 className="font-serif text-2xl font-semibold text-ink dark:text-aubergine-50">Personal details</h2>
+              <p className="mt-1 text-sm text-muted dark:text-aubergine-200">Update the information used to keep your BloodLink account current.</p>
+            </div>
+            <form id="profile-details-form" onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
               <Input label="Full name" name="name" value={values.name} onChange={(event) => setValues((current) => ({ ...current, name: event.target.value }))} error={profileErrors.name} required />
               <Input label="Phone" name="phone" type="tel" value={values.phone} onChange={(event) => setValues((current) => ({ ...current, phone: event.target.value }))} error={profileErrors.phone} />
               <Input label="City" name="city" value={values.city} onChange={(event) => setValues((current) => ({ ...current, city: event.target.value }))} error={profileErrors.city} />
               <Input label="State" name="state" value={values.state} onChange={(event) => setValues((current) => ({ ...current, state: event.target.value }))} error={profileErrors.state} />
-              <Input label="Date of birth" name="dob" type="date" max={new Date().toISOString().slice(0, 10)} value={values.dob} onChange={(event) => setValues((current) => ({ ...current, dob: event.target.value }))} error={profileErrors.dob} />
-              <Input label="Weight (kg)" name="weight" type="number" min="30" max="250" step="0.1" value={values.weight} onChange={(event) => setValues((current) => ({ ...current, weight: event.target.value }))} error={profileErrors.weight} />
               {user.role === 'donor' && (
-                <Select label="Blood group" name="bloodGroup" value={values.bloodGroup} onChange={(event) => setValues((current) => ({ ...current, bloodGroup: event.target.value }))} error={profileErrors.bloodGroup}>
-                  <option value="">Select blood group</option>
-                  {bloodGroups.map((group) => <option key={group} value={group}>{group}</option>)}
-                </Select>
+                <>
+                  <Input label="Date of birth" name="dob" type="date" max={new Date().toISOString().slice(0, 10)} value={values.dob} onChange={(event) => setValues((current) => ({ ...current, dob: event.target.value }))} error={profileErrors.dob} helperText="Used to provide general eligibility guidance." />
+                  <Input label="Weight (kg)" name="weight" type="number" min="30" max="250" step="0.1" value={values.weight} onChange={(event) => setValues((current) => ({ ...current, weight: event.target.value }))} error={profileErrors.weight} />
+                  <Select label="Blood group" name="bloodGroup" value={values.bloodGroup} onChange={(event) => setValues((current) => ({ ...current, bloodGroup: event.target.value }))} error={profileErrors.bloodGroup}>
+                    <option value="">Select blood group</option>
+                    {bloodGroups.map((group) => <option key={group} value={group}>{group}</option>)}
+                  </Select>
+                </>
               )}
-              <div className="sm:col-span-2">
-                <Button type="submit" loading={savingProfile}>Save changes</Button>
-              </div>
             </form>
           </Card>
           <Card className="p-5 sm:p-7">
-            <h2 className="mb-5 font-serif text-2xl font-semibold text-ink dark:text-white">Change password</h2>
+            <div className="mb-5 border-b border-line pb-4 dark:border-aubergine-700">
+              <h2 className="font-serif text-2xl font-semibold text-ink dark:text-aubergine-50">Change password</h2>
+              <p className="mt-1 text-sm text-muted dark:text-aubergine-200">Choose a strong password with at least 8 characters.</p>
+            </div>
             <form onSubmit={changePassword} className="grid gap-4 sm:grid-cols-2">
               <Input label="Current password" name="currentPassword" type="password" autoComplete="current-password" value={password.currentPassword} onChange={(event) => setPassword((current) => ({ ...current, currentPassword: event.target.value }))} error={passwordErrors.currentPassword} required />
               <Input label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={8} value={password.newPassword} onChange={(event) => setPassword((current) => ({ ...current, newPassword: event.target.value }))} error={passwordErrors.newPassword} required />
@@ -159,6 +181,15 @@ const Profile = () => {
               </div>
             </form>
           </Card>
+        </div>
+      )}
+      {!loading && !error && profileDirty && (
+        <div className="fixed bottom-4 left-4 right-4 z-40 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-white/95 p-3 shadow-warm-lg backdrop-blur-xl dark:border-gold-dark/30 dark:bg-aubergine-900/95 sm:left-6 sm:right-6 sm:p-4 md:left-[calc(var(--dashboard-sidebar-width)+1rem)] md:right-8">
+          <p className="flex items-center gap-2 text-sm font-medium text-ink dark:text-aubergine-50">
+            <span className="h-2 w-2 rounded-full bg-gold" aria-hidden="true" />
+            Unsaved profile changes
+          </p>
+          <Button type="submit" form="profile-details-form" loading={savingProfile}><span className="hidden sm:inline">Save profile changes</span><span className="sm:hidden">Save changes</span></Button>
         </div>
       )}
     </section>

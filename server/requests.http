@@ -241,3 +241,25 @@ Content-Type: application/json
 ###
 DELETE {{baseUrl}}/api/camps/{{campId}}
 Authorization: Bearer {{adminToken}}
+
+###
+# BloodLink AI chat (authentication is optional).
+POST {{baseUrl}}/api/ai/chat
+Content-Type: application/json
+
+{
+  "messages": [
+    { "role": "user", "content": "What are the general requirements for donating blood?" }
+  ]
+}
+
+###
+POST {{baseUrl}}/api/ai/chat
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "messages": [
+    { "role": "user", "content": "Are there any upcoming blood donation camps in Jaipur?" }
+  ]
+}

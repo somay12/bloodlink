@@ -1,9 +1,9 @@
-import Card from '../../components/ui/Card.jsx';
-import EmptyState from '../../components/ui/EmptyState.jsx';
+import { CalendarDays, MapPin } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import Button from '../../components/ui/Button.jsx';
 import ErrorState from '../../components/ui/ErrorState.jsx';
-import Badge from '../../components/ui/Badge.jsx';
 import { Skeleton } from '../../components/ui/Loader.jsx';
-import { DashboardPageHeader } from '../../components/dashboard/DashboardUI.jsx';
+import { DashboardEmptyState, DashboardPageHeader, DashboardToolbar, DataTable, StatusBadge } from '../../components/dashboard/DashboardUI.jsx';
 import useFetch from '../../hooks/useFetch.js';
 import dashboardService from '../../services/dashboardService.js';
 import formatDate from '../../utils/formatDate.js';
@@ -13,7 +13,7 @@ const DonorDonations = () => {
 
   return (
     <section>
-      <DashboardPageHeader title="Donation history" description="Your completed and upcoming donation records." />
+      <DashboardPageHeader title="Donation history" description="A record of the donations that have made a difference." />
       {loading ? (
         <div className="space-y-3" aria-label="Loading donation history">
           {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-16" />)}
@@ -21,32 +21,56 @@ const DonorDonations = () => {
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
       ) : !data?.length ? (
-        <EmptyState title="Your first donation is still ahead" description="When a donation is recorded, it will appear here with its date, units, and status." />
+        <DashboardEmptyState
+          title="Your first donation is still ahead"
+          description="When a donation is recorded, it will appear here with its date, units, and status."
+          action={<Button as={Link} to="/eligibility" variant="secondary">Check donor eligibility</Button>}
+        />
       ) : (
-        <Card className="overflow-hidden p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-left text-sm">
-              <thead className="bg-cream text-xs uppercase tracking-wide text-muted dark:bg-aubergine-800 dark:text-aubergine-200">
-                <tr>
-                  <th scope="col" className="px-5 py-4">Date</th>
-                  <th scope="col" className="px-5 py-4">Units</th>
-                  <th scope="col" className="px-5 py-4">Donation</th>
-                  <th scope="col" className="px-5 py-4">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line dark:divide-aubergine-800">
-                {data.map((donation) => (
-                  <tr key={donation._id} className="text-ink dark:text-aubergine-50">
-                    <td className="px-5 py-4">{formatDate(donation.date)}</td>
-                    <td className="px-5 py-4">{donation.units ?? '—'}</td>
-                    <td className="px-5 py-4">{donation.request?.hospital || donation.camp?.title || 'Blood donation'}</td>
-                    <td className="px-5 py-4"><Badge variant={donation.status}>{donation.status}</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <>
+          <DashboardToolbar count={data.length} countLabel={data.length === 1 ? 'donation' : 'donations'}>
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-ink dark:text-aubergine-50">
+              <CalendarDays size={16} className="text-gold" aria-hidden="true" /> Your donation records
+            </span>
+          </DashboardToolbar>
+          <DataTable
+            caption="Donation history"
+            rows={data}
+            columns={[
+              {
+                key: 'date',
+                label: 'Date',
+                render: (donation) => (
+                  <span className="inline-flex items-center gap-2">
+                    <CalendarDays size={15} className="text-gold" aria-hidden="true" />
+                    {formatDate(donation.date)}
+                  </span>
+                ),
+              },
+              {
+                key: 'units',
+                label: 'Units',
+                align: 'right',
+                render: (donation) => <span className="font-medium tabular-nums">{donation.units ?? '—'}</span>,
+              },
+              {
+                key: 'donation',
+                label: 'Donation',
+                render: (donation) => (
+                  <span className="inline-flex items-center gap-2">
+                    <MapPin size={15} className="shrink-0 text-gold" aria-hidden="true" />
+                    {donation.request?.hospital || donation.camp?.title || 'Blood donation'}
+                  </span>
+                ),
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                render: (donation) => <StatusBadge status={donation.status} />,
+              },
+            ]}
+          />
+        </>
       )}
     </section>
   );

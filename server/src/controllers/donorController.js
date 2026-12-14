@@ -1,4 +1,4 @@
-import { query } from 'express-validator';
+import { param, query } from 'express-validator';
 import Donation from '../models/Donation.js';
 import User from '../models/User.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -6,6 +6,7 @@ import { checkEligibility } from '../utils/eligibility.js';
 import escapeRegex from '../utils/escapeRegex.js';
 
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const donorIdValidation = [param('id').isMongoId().withMessage('Donor id is invalid')];
 
 const donorListValidation = [
   query('bloodGroup').optional().isIn(bloodGroups).withMessage('Blood group is invalid'),
@@ -143,7 +144,7 @@ const requestDonorContact = asyncHandler(async (req, res) => {
     _id: req.params.id,
     role: 'donor',
     isBlocked: false,
-  }).select('phone isAvailable');
+  }).select('isAvailable');
 
   if (!donor) {
     const error = new Error('Donor not found');
@@ -157,16 +158,10 @@ const requestDonorContact = asyncHandler(async (req, res) => {
     throw error;
   }
 
-  if (!donor.phone) {
-    const error = new Error('Donor has no phone number available');
-    error.statusCode = 404;
-    throw error;
-  }
-
   res.json({
     success: true,
-    data: { phone: donor.phone },
-    message: 'Donor contact retrieved',
+    data: { contactAvailable: true },
+    message: 'Use the request flow to contact this donor',
   });
 });
 
@@ -193,6 +188,7 @@ const getEligibility = asyncHandler(async (req, res) => {
 
 export {
   donorListValidation,
+  donorIdValidation,
   nearbyValidation,
   listDonors,
   listNearbyDonors,

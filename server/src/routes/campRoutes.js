@@ -18,9 +18,18 @@ const router = Router();
 
 router.get('/', listValidation, validate, listCamps);
 router.post('/', protect, authorize('admin'), createValidation, validate, createCamp);
-router.patch('/:id', protect, authorize('admin'), updateValidation, validate, updateCamp);
-router.delete('/:id', protect, authorize('admin'), campIdValidation, validate, deleteCamp);
-router.post('/:id/register', protect, registerForCamp);
-router.delete('/:id/register', protect, unregisterFromCamp);
+router.patch(
+  '/:id',
+  campIdValidation,
+  validate,
+  protect,
+  authorize('admin'),
+  updateValidation,
+  validate,
+  updateCamp
+);
+router.delete('/:id', campIdValidation, validate, protect, authorize('admin'), deleteCamp);
+router.post('/:id/register', campIdValidation, validate, protect, registerForCamp);
+router.delete('/:id/register', campIdValidation, validate, protect, unregisterFromCamp);
 
 export default router;

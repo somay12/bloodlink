@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { CalendarDays, Clock3, MapPin, UsersRound } from 'lucide-react';
 import useDebounce from '../hooks/useDebounce.js';
 import useFetch from '../hooks/useFetch.js';
 import { useAuth } from '../hooks/useAuth.js';
@@ -66,10 +67,10 @@ const Camps = () => {
     <section className="space-y-7">
       <div className="grid items-center gap-6 md:grid-cols-[1fr_0.9fr]">
         <header>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-crimson-700 dark:text-red-300">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#70521D] dark:text-gold-dark">
             Meet your community
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-ink dark:text-white">Upcoming camps</h1>
+          <h1 className="mt-2 font-serif text-h1 font-semibold text-ink dark:text-white">Upcoming camps</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted dark:text-aubergine-200">
             Find a local blood drive and reserve your place.
           </p>
@@ -77,11 +78,14 @@ const Camps = () => {
         <img
           src="/images/camp.svg"
           alt="Illustration of volunteers at a community blood donation camp"
-          className="aspect-[2/1] w-full rounded-2xl border border-line object-cover shadow-warm dark:border-aubergine-700"
+          width="800"
+          height="400"
+          fetchPriority="high"
+          className="aspect-[2/1] w-full rounded-card border border-line object-cover shadow-warm-lg dark:border-aubergine-700"
         />
       </div>
 
-      <Card className="max-w-md p-4">
+      <Card className="sticky top-[4.25rem] z-20 max-w-md border-gold/20 bg-ivory/95 p-4 shadow-warm backdrop-blur-xl dark:bg-aubergine-950/95">
         <Input
           label="Filter by city"
           value={cityInput}
@@ -106,6 +110,7 @@ const Camps = () => {
             return (
               <Card
                 key={camp._id}
+                interactive
                 className={`flex h-full flex-col p-5 ${registered ? 'border-crimson-600/50 ring-1 ring-crimson-600/20 dark:border-red-300/40' : ''}`}
               >
                 {registered && (
@@ -113,35 +118,50 @@ const Camps = () => {
                     You’re registered
                   </p>
                 )}
-                <p className="text-xs font-semibold uppercase tracking-wide text-crimson-700 dark:text-red-300">
-                  {formatDate(camp.date, { weekday: 'short' })}
-                </p>
-                <h2 className="mt-2 font-serif text-xl font-semibold text-ink dark:text-white">
-                  {camp.title}
-                </h2>
-                <dl className="mt-4 space-y-3 text-sm">
-                  <div>
+                <div className="flex items-start gap-4">
+                  <div className="flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gold-light text-[#70521D] dark:bg-[#594629] dark:text-gold-dark">
+                    <span className="font-serif text-2xl font-semibold leading-none">
+                      {new Intl.DateTimeFormat('en-IN', { day: '2-digit' }).format(new Date(camp.date))}
+                    </span>
+                    <span className="mt-1 text-xs font-semibold uppercase">
+                      {new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(camp.date))}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted dark:text-aubergine-200">
+                      {formatDate(camp.date, { weekday: 'long' })}
+                    </p>
+                    <h2 className="mt-1 font-serif text-h4 font-semibold text-ink dark:text-white">
+                      {camp.title}
+                    </h2>
+                  </div>
+                </div>
+                <dl className="mt-5 space-y-3 text-sm">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 text-crimson-700 dark:text-crimson-200"><UsersRound aria-hidden="true" className="h-4 w-4" /></span>
                     <dt className="text-xs text-muted dark:text-aubergine-200">Organizer</dt>
-                    <dd className="mt-0.5 font-medium text-ink dark:text-white">{camp.organizer}</dd>
+                    <dd className="-ml-2 font-medium text-ink dark:text-white">{camp.organizer}</dd>
                   </div>
-                  <div>
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 text-crimson-700 dark:text-crimson-200"><MapPin aria-hidden="true" className="h-4 w-4" /></span>
                     <dt className="text-xs text-muted dark:text-aubergine-200">Venue</dt>
-                    <dd className="mt-0.5 font-medium text-ink dark:text-white">{camp.venue}</dd>
+                    <dd className="-ml-2 font-medium text-ink dark:text-white">{camp.venue}</dd>
                   </div>
-                  <div className="flex justify-between gap-3">
-                    <div>
-                      <dt className="text-xs text-muted dark:text-aubergine-200">City</dt>
-                      <dd className="mt-0.5 font-medium text-ink dark:text-white">{camp.city}</dd>
-                    </div>
-                    <div className="text-right">
-                      <dt className="text-xs text-muted dark:text-aubergine-200">Time</dt>
-                      <dd className="mt-0.5 font-medium text-ink dark:text-white">{camp.timeSlot}</dd>
-                    </div>
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 text-crimson-700 dark:text-crimson-200"><Clock3 aria-hidden="true" className="h-4 w-4" /></span>
+                    <dt className="text-xs text-muted dark:text-aubergine-200">Time</dt>
+                    <dd className="-ml-2 font-medium text-ink dark:text-white">{camp.timeSlot}</dd>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 text-crimson-700 dark:text-crimson-200"><CalendarDays aria-hidden="true" className="h-4 w-4" /></span>
+                    <dt className="text-xs text-muted dark:text-aubergine-200">City</dt>
+                    <dd className="-ml-2 font-medium text-ink dark:text-white">{camp.city}</dd>
                   </div>
                 </dl>
-                <p className="mt-4 text-xs text-muted dark:text-aubergine-200">
-                  {camp.registeredDonors?.length || 0} registered
-                </p>
+                <div className="mt-4 flex items-center gap-2 rounded-xl bg-cream/70 px-3 py-2 text-xs text-muted dark:bg-aubergine-800 dark:text-aubergine-200">
+                  <UsersRound aria-hidden="true" className="h-4 w-4 text-gold" />
+                  <span><strong className="text-ink dark:text-white">{camp.registeredDonors?.length || 0}</strong> community members registered</span>
+                </div>
                 <Button
                   variant={registered ? 'secondary' : 'primary'}
                   className="mt-auto w-full"

@@ -21,6 +21,8 @@ const userSchema = new mongoose.Schema(
       default: 'donor',
     },
     phone: String,
+    consentAcceptedAt: Date,
+    consentVersion: String,
     bloodGroup: { type: String, enum: bloodGroups },
     city: String,
     state: String,

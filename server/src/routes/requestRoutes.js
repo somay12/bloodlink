@@ -33,25 +33,27 @@ router.post(
 );
 router.get('/mine', protect, getMyRequests);
 router.get('/responded', protect, authorize('donor'), listRespondedRequests);
-router.get('/:id/responses', protect, requestIdValidation, validate, listRequestResponses);
+router.get('/:id/responses', requestIdValidation, validate, protect, listRequestResponses);
 router.patch(
   '/:id/responses/:donorId',
-  protect,
   responseStatusValidation,
   validate,
+  protect,
   updateRequestResponse
 );
 router.patch(
   '/:id/fulfill',
-  protect,
   fulfillValidation,
   validate,
+  protect,
   fulfillRequest
 );
-router.get('/:id', getRequestById);
-router.patch('/:id', protect, updateRequest);
+router.get('/:id', requestIdValidation, validate, getRequestById);
+router.patch('/:id', requestIdValidation, validate, protect, updateRequest);
 router.post(
   '/:id/respond',
+  requestIdValidation,
+  validate,
   protect,
   authorize('donor'),
   respondValidation,

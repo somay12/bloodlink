@@ -28,6 +28,9 @@ const ThemeProvider = ({ children }) => {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     window.localStorage.setItem(THEME_KEY, theme);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#171318' : '#FCF8F3');
   }, [theme]);
 
   const value = useMemo(

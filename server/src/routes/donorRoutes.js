@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   donorListValidation,
+  donorIdValidation,
   getDonationHistory,
   getEligibility,
   listDonors,
@@ -19,6 +20,6 @@ router.get('/nearby', nearbyValidation, validate, listNearbyDonors);
 router.patch('/availability', protect, authorize('donor'), toggleAvailability);
 router.get('/me/history', protect, authorize('donor'), getDonationHistory);
 router.get('/me/eligibility', protect, authorize('donor'), getEligibility);
-router.post('/:id/contact', protect, requestDonorContact);
+router.post('/:id/contact', donorIdValidation, validate, protect, requestDonorContact);
 
 export default router;

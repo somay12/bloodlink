@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { ChevronDown, Heart, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
 import Button from '../ui/Button.jsx';
 import { Skeleton } from '../ui/Loader.jsx';
@@ -15,7 +16,7 @@ const links = [
 ];
 
 const navLinkClass = ({ isActive }) =>
-  `rounded-lg px-2 py-2 text-sm font-medium transition-colors ${
+  `nav-link relative min-h-11 rounded-lg px-2 py-2 text-sm font-medium transition-colors ${isActive ? 'is-active' : ''} ${
     isActive
       ? 'text-crimson-700 dark:text-red-300'
       : 'text-muted hover:text-ink dark:text-aubergine-200 dark:hover:text-white'
@@ -39,6 +40,26 @@ const DropMark = () => (
 
 const AccountMenu = ({ user, onLogout, mobile = false, onNavigate }) => {
   const [open, setOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        menuRef.current?.querySelector('button')?.focus();
+      }
+    };
+    const handleOutsideClick = (event) => {
+      if (!menuRef.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [open]);
 
   if (mobile) {
     return (
@@ -49,7 +70,7 @@ const AccountMenu = ({ user, onLogout, mobile = false, onNavigate }) => {
         <Link
           to="/dashboard"
           onClick={onNavigate}
-          className="rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-cream dark:text-white dark:hover:bg-aubergine-800"
+          className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-cream dark:text-white dark:hover:bg-aubergine-800"
         >
           Dashboard
         </Link>
@@ -68,16 +89,17 @@ const AccountMenu = ({ user, onLogout, mobile = false, onNavigate }) => {
   }
 
   return (
-    <div className="relative">
+    <div ref={menuRef} className="relative">
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Open account menu"
         onClick={() => setOpen((current) => !current)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-crimson-50 font-semibold text-crimson-700 ring-1 ring-crimson-700/10 dark:bg-aubergine-800 dark:text-red-200 dark:ring-aubergine-700"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-crimson-50 px-1 font-semibold text-crimson-700 ring-1 ring-crimson-700/10 hover:ring-gold/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold dark:bg-aubergine-800 dark:text-red-200 dark:ring-aubergine-700"
       >
         {(user.name || 'U').slice(0, 1).toUpperCase()}
+        <ChevronDown aria-hidden="true" className="mr-1 h-3.5 w-3.5" />
       </button>
       {open && (
         <div
@@ -91,7 +113,7 @@ const AccountMenu = ({ user, onLogout, mobile = false, onNavigate }) => {
             role="menuitem"
             to="/dashboard"
             onClick={() => setOpen(false)}
-            className="block rounded-xl px-3 py-2 text-sm font-medium text-ink hover:bg-cream dark:text-aubergine-50 dark:hover:bg-aubergine-800"
+            className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium text-ink hover:bg-cream dark:text-aubergine-50 dark:hover:bg-aubergine-800"
           >
             Dashboard
           </Link>
@@ -102,9 +124,9 @@ const AccountMenu = ({ user, onLogout, mobile = false, onNavigate }) => {
               setOpen(false);
               onLogout();
             }}
-            className="w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-crimson-700 hover:bg-crimson-50 dark:text-red-200 dark:hover:bg-aubergine-800"
+            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-crimson-700 hover:bg-crimson-50 dark:text-red-200 dark:hover:bg-aubergine-800"
           >
-            Logout
+            <LogOut aria-hidden="true" className="h-4 w-4" /> Logout
           </button>
         </div>
       )}
@@ -115,11 +137,19 @@ const AccountMenu = ({ user, onLogout, mobile = false, onNavigate }) => {
 const Navbar = () => {
   const { user, loading, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
   const closeMobile = () => setMobileOpen(false);
 
+  useEffect(() => {
+    const handleScroll = () => setCompact(window.scrollY > 24);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-50 border-b border-line/80 bg-ivory/90 backdrop-blur-xl dark:border-aubergine-800 dark:bg-aubergine-950/90">
-      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
+    <header className={`sticky top-0 z-50 border-b border-line/70 bg-ivory/85 backdrop-blur-2xl transition-[box-shadow] duration-300 dark:border-aubergine-800/80 dark:bg-aubergine-950/85 ${compact ? 'shadow-warm' : ''}`}>
+      <div className={`mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 transition-[min-height,padding] duration-300 sm:px-6 lg:px-8 ${compact ? 'min-h-14 py-1' : 'min-h-[4.5rem] py-2'}`}>
         <Link
           to="/"
           onClick={closeMobile}
@@ -139,7 +169,7 @@ const Navbar = () => {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 xl:flex">
           <ThemeToggle />
           {loading ? (
             <Skeleton className="h-10 w-24 rounded-full" />
@@ -148,16 +178,16 @@ const Navbar = () => {
           ) : (
             <>
               <NavLink to="/login" className={navLinkClass}>
-                Login
+                Sign in
               </NavLink>
-              <Button as={Link} to="/register" size="sm">
-                Register
+              <Button as={Link} to="/register" size="sm" icon={Heart}>
+                Become a donor
               </Button>
             </>
           )}
         </div>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           <ThemeToggle />
           <button
             type="button"
@@ -165,11 +195,9 @@ const Navbar = () => {
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
             onClick={() => setMobileOpen((open) => !open)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink dark:border-aubergine-700 dark:text-white"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink transition hover:border-gold/60 hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold dark:border-aubergine-700 dark:text-white dark:hover:bg-aubergine-800"
           >
-            <span aria-hidden="true" className="text-xl leading-none">
-              {mobileOpen ? '×' : '☰'}
-            </span>
+            {mobileOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
           </button>
         </div>
       </div>
@@ -178,16 +206,16 @@ const Navbar = () => {
         <nav
           id="mobile-navigation"
           aria-label="Mobile navigation"
-          className="border-t border-line bg-ivory px-4 py-3 dark:border-aubergine-800 dark:bg-aubergine-950 md:hidden"
+          className="border-t border-line bg-ivory px-4 py-4 shadow-warm dark:border-aubergine-800 dark:bg-aubergine-950 xl:hidden"
         >
-          <div className="mx-auto grid max-w-7xl gap-1">
+          <div className="mx-auto grid max-w-[1200px] gap-1">
             {links.map(({ label, to }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
                 onClick={closeMobile}
-                className={navLinkClass}
+                className={({ isActive }) => `${navLinkClass({ isActive })} ${isActive ? 'bg-crimson-50/80 dark:bg-aubergine-800/80' : ''}`}
               >
                 {label}
               </NavLink>
@@ -202,12 +230,12 @@ const Navbar = () => {
                 onNavigate={closeMobile}
               />
             ) : (
-              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-4 dark:border-aubergine-700">
-                <Button as={Link} to="/login" variant="secondary" onClick={closeMobile}>
-                  Login
+              <div className="mt-3 grid gap-2 border-t border-line pt-4 dark:border-aubergine-700 sm:grid-cols-2">
+                <Button as={Link} to="/register" icon={Heart} onClick={closeMobile}>
+                  Become a donor
                 </Button>
-                <Button as={Link} to="/register" onClick={closeMobile}>
-                  Register
+                <Button as={Link} to="/login" variant="secondary" onClick={closeMobile}>
+                  Sign in
                 </Button>
               </div>
             )}

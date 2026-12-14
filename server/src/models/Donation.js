@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const donationSchema = new mongoose.Schema(
   {
-    donor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    donor: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     request: { type: mongoose.Schema.Types.ObjectId, ref: 'BloodRequest' },
     camp: { type: mongoose.Schema.Types.ObjectId, ref: 'Camp' },
     date: Date,

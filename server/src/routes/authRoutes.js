@@ -1,6 +1,14 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
-import { getMe, login, register, updatePassword, updateProfile } from '../controllers/authController.js';
+import {
+  deleteMe,
+  exportMe,
+  getMe,
+  login,
+  register,
+  updatePassword,
+  updateProfile,
+} from '../controllers/authController.js';
 import { protect } from '../middleware/auth.js';
 import { loginLimiter, registerLimiter } from '../middleware/rateLimiters.js';
 import validate from '../middleware/validate.js';
@@ -16,7 +24,16 @@ const registerValidation = [
     .withMessage('Password must be a string')
     .bail()
     .isLength({ min: 8 })
-    .withMessage('Password must be at least 8 characters'),
+    .withMessage('Password must be at least 8 characters')
+    .bail()
+    .matches(/[A-Za-z]/)
+    .withMessage('Password must contain at least one letter')
+    .bail()
+    .matches(/[0-9]/)
+    .withMessage('Password must contain at least one number'),
+  body('consent')
+    .custom((value) => value === true)
+    .withMessage('Consent must be accepted'),
   body('role').optional().isIn(['donor', 'requester']).withMessage('Role must be donor or requester'),
   ...profileFieldValidation,
 ];
@@ -75,12 +92,28 @@ const passwordValidation = [
     .withMessage('New password is required')
     .bail()
     .isLength({ min: 8 })
-    .withMessage('New password must be at least 8 characters'),
+    .withMessage('New password must be at least 8 characters')
+    .bail()
+    .matches(/[A-Za-z]/)
+    .withMessage('New password must contain at least one letter')
+    .bail()
+    .matches(/[0-9]/)
+    .withMessage('New password must contain at least one number'),
+];
+
+const deleteAccountValidation = [
+  body('currentPassword')
+    .isString()
+    .withMessage('Current password is required')
+    .bail()
+    .notEmpty(),
 ];
 
 router.post('/register', registerLimiter, registerValidation, validate, register);
 router.post('/login', loginLimiter, loginValidation, validate, login);
+router.get('/me/export', protect, exportMe);
 router.get('/me', protect, getMe);
+router.delete('/me', protect, deleteAccountValidation, validate, deleteMe);
 router.patch('/profile', protect, profileValidation, validate, updateProfile);
 router.patch('/password', protect, passwordValidation, validate, updatePassword);
 

@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom';
-import { DashboardPageHeader } from '../../components/dashboard/DashboardUI.jsx';
+import { CalendarDays, ChartNoAxesCombined, Droplet, HeartHandshake, UsersRound } from 'lucide-react';
+import { DashboardEmptyState, DashboardPageHeader, SectionCard, StatCard } from '../../components/dashboard/DashboardUI.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Card from '../../components/ui/Card.jsx';
-import EmptyState from '../../components/ui/EmptyState.jsx';
 import ErrorState from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Loader.jsx';
-import StatCard from '../../components/ui/StatCard.jsx';
+import useAuth from '../../hooks/useAuth.js';
 import useFetch from '../../hooks/useFetch.js';
 import adminService from '../../services/adminService.js';
 import statsService from '../../services/statsService.js';
 
 const AdminOverview = () => {
+  const { user } = useAuth();
   const { data, loading, error, refetch } = useFetch(
     async () => {
       const [stats, analytics] = await Promise.all([statsService.get(), adminService.analytics()]);
@@ -18,13 +18,15 @@ const AdminOverview = () => {
     },
     []
   );
+  const firstName = user.name?.trim().split(/\s+/)[0] || 'there';
 
   return (
     <section>
       <DashboardPageHeader
-        title="Platform overview"
+        title={`Welcome, ${firstName}`}
+        eyebrow="Platform overview"
         description="A live snapshot of BloodLink activity and community reach."
-        action={<Button as={Link} to="/dashboard/analytics" variant="secondary">View analytics</Button>}
+        action={<Button as={Link} to="/dashboard/analytics" variant="secondary"><ChartNoAxesCombined size={17} aria-hidden="true" /> View analytics</Button>}
       />
       {loading ? (
         <div className="space-y-6" aria-label="Loading platform overview">
@@ -34,37 +36,42 @@ const AdminOverview = () => {
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
       ) : !data ? (
-        <EmptyState title="Analytics unavailable" description="Platform totals could not be loaded." />
+        <DashboardEmptyState
+          title="Analytics unavailable"
+          description="Platform totals could not be loaded."
+          action={<Button variant="secondary" onClick={refetch}>Reload dashboard</Button>}
+        />
       ) : (
-        <div className="space-y-7">
+        <div className="space-y-8">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Registered donors" value={data.stats.donors ?? 0} icon="♥" />
-            <StatCard label="Open requests" value={data.stats.openRequests ?? 0} icon="◷" />
-            <StatCard label="Fulfilled requests" value={data.stats.fulfilledRequests ?? 0} icon="✓" />
-            <StatCard label="Upcoming camps" value={data.stats.camps ?? 0} icon="⌖" />
+            <StatCard label="Registered donors" value={data.stats.donors ?? 0} detail="People ready to give" icon={<UsersRound size={20} />} />
+            <StatCard label="Open requests" value={data.stats.openRequests ?? 0} detail="Currently seeking donors" icon={<Droplet size={20} />} />
+            <StatCard label="Fulfilled requests" value={data.stats.fulfilledRequests ?? 0} detail="Marked as complete" icon={<HeartHandshake size={20} />} />
+            <StatCard label="Upcoming camps" value={data.stats.camps ?? 0} detail="Community events ahead" icon={<CalendarDays size={20} />} />
           </div>
-          <Card className="p-5 sm:p-7">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-crimson-700 dark:text-red-300">Community insight</p>
-                <h2 className="mt-2 font-serif text-2xl font-semibold text-ink dark:text-white">Most active donor cities</h2>
-              </div>
-              <Button as={Link} to="/dashboard/users" variant="ghost" size="sm">Manage users →</Button>
-            </div>
+          <SectionCard
+            title="Most active donor cities"
+            action={<Button as={Link} to="/dashboard/users" variant="ghost" size="sm">Manage people <span aria-hidden="true">→</span></Button>}
+          >
+            <p className="text-sm text-muted dark:text-aubergine-200">Ranked by donor count from platform analytics.</p>
             {data.analytics.topCities?.length ? (
-              <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 {data.analytics.topCities.map((city, index) => (
-                  <li key={city.city} className="rounded-xl bg-cream p-4 dark:bg-aubergine-800">
-                    <p className="text-xs font-semibold text-muted dark:text-aubergine-200">#{index + 1}</p>
-                    <p className="mt-1 font-semibold text-ink dark:text-white">{city.city}</p>
+                  <li key={city.city} className="rounded-2xl border border-line bg-cream/60 p-4 dark:border-aubergine-700 dark:bg-aubergine-800">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gold">#{index + 1}</p>
+                    <p className="mt-2 font-semibold text-ink dark:text-aubergine-50">{city.city}</p>
                     <p className="mt-1 text-sm text-muted dark:text-aubergine-200">{city.count} donors</p>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="mt-4 text-sm text-muted dark:text-aubergine-200">City insights will appear as donors join.</p>
+              <DashboardEmptyState
+                title="No city insights yet"
+                description="City rankings will appear as donors join."
+                action={<Button as={Link} to="/dashboard/users" variant="secondary">Review people</Button>}
+              />
             )}
-          </Card>
+          </SectionCard>
         </div>
       )}
     </section>
