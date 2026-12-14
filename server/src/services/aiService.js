@@ -22,24 +22,32 @@ let aiChatClient;
 let aiChatApiKey;
 
 class AssistantServiceError extends Error {
-  constructor(status, publicMessage, code) {
+  constructor(status, publicMessage, code, details = null) {
     super(publicMessage);
     this.name = 'AssistantServiceError';
     this.status = status;
     this.publicMessage = publicMessage;
     this.code = code;
+    this.details = details;
   }
 }
 
 class AiChatError extends Error {
-  constructor(status, publicMessage, code) {
+  constructor(status, publicMessage, code, details = null) {
     super(publicMessage);
     this.name = 'AiChatError';
     this.status = status;
     this.publicMessage = publicMessage;
     this.code = code;
+    this.details = details;
   }
 }
+
+const providerErrorDetails = (error) => ({
+  providerStatus: typeof error?.status === 'number' ? error.status : null,
+  providerMessage: typeof error?.message === 'string' ? error.message.slice(0, 500) : null,
+  providerName: typeof error?.name === 'string' ? error.name : null,
+});
 
 const getConfiguredValue = (value) => {
   const configuredValue = value?.trim();
@@ -179,6 +187,7 @@ const getLiveDataContext = async (messages) => {
 };
 
 const mapProviderError = (error) => {
+  const details = providerErrorDetails(error);
   if (
     error?.name === 'APIConnectionTimeoutError'
     || error?.name === 'TimeoutError'
@@ -187,41 +196,47 @@ const mapProviderError = (error) => {
     return new AssistantServiceError(
       504,
       'The assistant took too long to respond. Please try again.',
-      'provider_timeout'
+      'provider_timeout',
+      details
     );
   }
   if (error?.status === 429) {
     return new AssistantServiceError(
       429,
       'The assistant is busy right now. Please wait a moment and try again.',
-      'provider_rate_limited'
+      'provider_rate_limited',
+      details
     );
   }
   if (error?.status === 401 || error?.status === 403) {
     return new AssistantServiceError(
       503,
       'The assistant is temporarily unavailable. Please try again later.',
-      'provider_configuration_error'
+      'provider_auth_error',
+      details
     );
   }
   if (error?.status >= 500) {
     return new AssistantServiceError(
       502,
       'The assistant service is temporarily unavailable. Please try again.',
-      'provider_server_error'
+      'provider_server_error',
+      details
     );
   }
   if (error?.name === 'APIConnectionError' || error instanceof TypeError) {
     return new AssistantServiceError(
       503,
       'The assistant is temporarily unavailable. Please try again later.',
-      'provider_connection_error'
+      'provider_connection_error',
+      details
     );
   }
   return new AssistantServiceError(
     502,
     'I could not complete that reply. Please try again.',
-    'provider_request_error'
+    'provider_request_error',
+    details
   );
 };
 
@@ -460,23 +475,27 @@ const executeAiTool = async (name, input) => {
 };
 
 const mapAiChatError = (error) => {
+  const details = providerErrorDetails(error);
   if (
     error?.name === 'APIConnectionTimeoutError'
     || error?.name === 'TimeoutError'
     || error?.name === 'AbortError'
   ) {
-    return new AiChatError(504, 'The assistant took too long to respond. Please try again.', 'timeout');
+    return new AiChatError(504, 'The assistant took too long to respond. Please try again.', 'timeout', details);
   }
   if (error?.status === 429) {
-    return new AiChatError(429, 'The assistant is receiving too many requests. Please wait a moment and try again.', 'rate_limited');
+    return new AiChatError(429, 'The assistant is receiving too many requests. Please wait a moment and try again.', 'rate_limited', details);
   }
   if (error?.status === 529 || error?.name === 'OverloadedError') {
-    return new AiChatError(503, 'The assistant is busy right now. Please try again shortly.', 'overloaded');
+    return new AiChatError(503, 'The assistant is busy right now. Please try again shortly.', 'overloaded', details);
   }
   if (error?.status === 401 || error?.status === 403) {
-    return new AiChatError(503, 'The assistant is not available right now. Please try again later.', 'authentication_failure');
+    return new AiChatError(503, 'The assistant is not available right now. Please try again later.', 'provider_auth_error', details);
   }
-  return new AiChatError(502, 'The assistant could not complete your request. Please try again.', 'provider_error');
+  if (error?.name === 'APIConnectionError' || error instanceof TypeError) {
+    return new AiChatError(503, 'The assistant is temporarily unavailable. Please try again later.', 'provider_connection_error', details);
+  }
+  return new AiChatError(502, 'The assistant could not complete your request. Please try again.', 'provider_error', details);
 };
 
 const createAiChatReply = async (messages) => {
@@ -563,7 +582,20 @@ const createGeminiReply = async (apiKey, model, system, messages) => {
     );
 
     if (!response.ok) {
-      const providerError = new Error('Gemini API request failed');
+      let detail = '';
+      try {
+        const body = await response.json();
+        detail = typeof body?.error?.message === 'string'
+          ? body.error.message
+          : typeof body?.message === 'string'
+            ? body.message
+            : '';
+      } catch {
+        // ignore parse errors
+      }
+      const providerError = new Error(
+        detail ? `Gemini API request failed: ${detail.slice(0, 300)}` : 'Gemini API request failed'
+      );
       providerError.status = response.status;
       throw providerError;
     }
