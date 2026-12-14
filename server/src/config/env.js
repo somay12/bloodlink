@@ -3,6 +3,13 @@ import 'dotenv/config';
 const isPlaceholderSecret = (secret) =>
   /^(replace|your_|placeholder|changeme|change-me|example|dummy|secret)/i.test(secret.trim());
 
+const withCause = (message, err) => {
+  const detail = err && err.message ? err.message : String(err || 'unknown error');
+  const error = new Error(`${message}: ${detail}`);
+  error.cause = err;
+  return error;
+};
+
 const validateEnv = (env = process.env) => {
   const missing = ['MONGO_URI', 'JWT_SECRET', 'CLIENT_URL'].filter(
     (key) => !env[key]?.trim()
@@ -14,8 +21,8 @@ const validateEnv = (env = process.env) => {
   let clientUrl;
   try {
     clientUrl = new URL(env.CLIENT_URL);
-  } catch {
-    throw new Error('CLIENT_URL must be a valid URL');
+  } catch (err) {
+    throw withCause('CLIENT_URL must be a valid URL', err);
   }
 
   if (!['http:', 'https:'].includes(clientUrl.protocol)) {

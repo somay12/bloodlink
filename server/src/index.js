@@ -12,10 +12,12 @@ const start = async () => {
       console.log(`Server running on port ${PORT}`);
     });
   } catch (err) {
-    console.error(
-      'Failed to start server:',
-      process.env.NODE_ENV === 'production' ? 'Startup failed' : err.message
-    );
+    const redact = (value) => {
+      if (typeof value !== 'string') return value;
+      const uri = process.env.MONGO_URI;
+      return uri ? value.split(uri).join('[REDACTED_MONGO_URI]') : value;
+    };
+    console.error('Failed to start server:', redact(err && err.message), redact(err && err.stack));
     process.exit(1);
   }
 };
